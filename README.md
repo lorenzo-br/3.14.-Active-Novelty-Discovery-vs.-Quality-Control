@@ -121,6 +121,17 @@ jupyter notebook comparacao_kernels_gp.ipynb
 
 O estudo testou 22 configurações em GP + QC e em SLICO com altura, gradiente e rugosidade + GP + QC. O melhor candidato de desenvolvimento foi RBF curto para GP + QC e RBF longo para SLICO. A etapa de teste das duas escolhas usou 200 chamadas e a revalidação 100, com sementes distintas. A configuração recomendada para a entrega é **GP + QC com Matérn 5/2 na escala original**, e Matérn 5/2 também ficou como opção para o SLICO. O notebook explica os limites de promoção e como usar o kernel registrado em `recommendation.json`. [Notebook executado](comparacao_kernels_gp.ipynb) · [Teste](results/full-kernels/results.md) · [Revalidação](results/recheck-kernels/results.md)
 
+## Testes controlados de melhoria
+
+Use o ambiente fixado em `requirements-lock.txt` para avaliar features de qualidade, novidade por centro de chaveamento e mudanças na aquisição.
+
+```powershell
+.\.venv\Scripts\python.exe -m micnovelty improvement-tests --profile quick --workers 4
+.\.venv\Scripts\python.exe -m micnovelty improvement-tests --workers 8
+```
+
+O estudo confere as gravações, as máscaras e as decisões do controle publicado. A seleção usa as sementes registradas do benchmark. A confirmação usa outras 20 sementes nas mesmas gravações, com o candidato já congelado. Os resultados ficam em [results/improvement-tests](results/improvement-tests/). Para repetir a execução, passe `--output` apontando para uma pasta vazia. O PZT `Loopdata_mixed` é avaliado separadamente, com calibração somente em PTO. Os tempos registrados medem processamento do agente no replay e excluem a chamada de espectroscopia.
+
 ## Referência da validação externa
 
 - [Agar et al. · Revealing ferroelectric switching character using deep recurrent neural networks](https://doi.org/10.1038/s41467-019-12750-0).

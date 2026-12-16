@@ -35,7 +35,34 @@ def main():
     kernels.add_argument("--workers", type=int, default=1)
     kernels.add_argument("--output", help="Defaults to results/<profile>-kernels")
     kernels.add_argument("--reference", help="Frozen full-study protocol for recheck")
+    cost = sub.add_parser("coverage-cost", help="Replay GP + QC until full discovery or certified saturation")
+    cost.add_argument("--workers", type=int, default=4)
+    cost.add_argument("--output", default="results/coverage-cost")
+    cost.add_argument("--report-only", action="store_true", help="Render the figure from saved results")
+    improvements = sub.add_parser("improvement-tests", help="Evaluate QC, novelty and acquisition against frozen data")
+    improvements.add_argument("--profile", choices=["quick", "full"], default="full")
+    improvements.add_argument("--workers", type=int, default=4)
+    improvements.add_argument("--output", help="Defaults to results/improvement-tests[-quick]")
+    improvements.add_argument("--pzt", help="Path to the verified public PZT Data.mat")
     args = parser.parse_args()
+    if args.command == "improvement-tests":
+        from .improvement_study import run_improvement_study
+
+        out = args.output or ("results/improvement-tests" if args.profile == "full" else "results/improvement-tests-quick")
+        result = run_improvement_study(out, args.profile, args.workers, args.pzt)
+        print(f"Improvement tests saved to {out}; adopted candidate: {result['adopt']}")
+        return
+    if args.command == "coverage-cost":
+        from .coverage_cost_report import make_coverage_cost_report
+
+        if not args.report_only:
+            from .coverage_cost import run_coverage_cost
+
+            result = run_coverage_cost(args.output, args.workers)
+            print(f"Full discovery in {result['complete']}/{result['episodes']} episodes")
+        make_coverage_cost_report(args.output)
+        print(f"Coverage-cost figure and report written to {args.output}")
+        return
     if args.command == "kernels":
         from .kernel_study import run_kernels
 

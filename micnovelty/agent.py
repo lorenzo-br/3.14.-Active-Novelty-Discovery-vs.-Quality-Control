@@ -1,6 +1,7 @@
 """Budgeted online policy. It imports no reference masks or artifact labels."""
 
 from collections import Counter
+from time import perf_counter_ns
 
 import numpy as np
 from scipy.linalg import solve_triangular
@@ -100,7 +101,9 @@ class ObservationScorer:
             self.geometry = CycleGeometry(voltage, allow_single_peak_cycle=self.allow_single_peak_cycle)
         elif not np.array_equal(voltage, self.geometry.voltage):
             raise ValueError("Unexpected voltage waveform change within an episode")
-        features = self.geometry.features(response, drift=getattr(self.models, "drift_features", False))
+        extract = getattr(self.models, "features", None)
+        features = (extract(self.geometry, response) if extract else
+                    self.geometry.features(response, drift=getattr(self.models, "drift_features", False)))
         if features is None:
             result = (None, None, None)
         else:
@@ -129,7 +132,9 @@ def _decision(policy, q, novelty, features, roughness_limit):
 
 
 def run_policy(scope, models, policy, seed, *, budget=200, max_repeats=20,
-               use_image2=False, scorer=None, group_plan=None, kernel=_matern):
+               use_image2=False, scorer=None, group_plan=None, kernel=_matern,
+               gp_factory=GaussianProcess, stop_after=None, diversity=False,
+               quality_weighted=False, measure_processing=False):
     """Return decisions in call order. scope exposes acquisitions, never labels."""
     if policy not in (*POLICIES, *REVISION_POLICIES) or budget < 1 or max_repeats < 0:
         raise ValueError("Invalid policy or measurement budget")
@@ -144,11 +149,14 @@ def run_policy(scope, models, policy, seed, *, budget=200, max_repeats=20,
     if budget > size:
         raise ValueError("The budget exceeds the unique positions in the grid")
     cols = topography.shape[1]
-    gp = GaussianProcess(covariates, budget, kernel=kernel)
+    gp = gp_factory(covariates, budget, kernel=kernel)
+    quality_gp = GaussianProcess(covariates, budget, kernel=kernel) if quality_weighted else None
+    quality_classes = set()
     scorer = ObservationScorer(models) if scorer is None else scorer
     visited = np.zeros(size, dtype=bool)
     closest = np.full(size, np.inf)
-    explored_neighborhoods = np.zeros(topography.shape, dtype=bool) if policy.startswith("gp_diverse") else None
+    diverse = diversity or policy.startswith("gp_diverse")
+    explored_neighborhoods = np.zeros(topography.shape, dtype=bool) if diverse else None
     attempts = Counter()
     results = []
     warmup = min(12, budget)
@@ -159,6 +167,7 @@ def run_policy(scope, models, policy, seed, *, budget=200, max_repeats=20,
     pending = None
 
     while len(results) < budget:
+        start_ns = perf_counter_ns() if measure_processing else 0
         followup = None
         if grouped is not None and grouped.pending:
             point, followup = grouped.take(visited, gp, covariates)
@@ -194,6 +203,9 @@ def run_policy(scope, models, policy, seed, *, budget=200, max_repeats=20,
                     near_alert = explored_neighborhoods.ravel()[candidates]
                     acquisition = np.maximum(acquisition, 0)
                     acquisition[near_alert] *= DIVERSITY_PENALTY
+                if quality_gp is not None and len(quality_classes) == 2:
+                    mean, _ = quality_gp.posterior(covariates[candidates])
+                    acquisition = np.maximum(acquisition, 0) * (.5 + .5 * np.clip(mean, 0, 1))
                 if grouped is None:
                     point, strategy = candidates[np.argmax(acquisition)], "gp_ucb"
                 else:
@@ -207,12 +219,17 @@ def run_policy(scope, models, policy, seed, *, budget=200, max_repeats=20,
         row, col = divmod(int(point), cols)
         attempts[point] += 1
         attempt = attempts[point]
+        read_start = perf_counter_ns() if measure_processing else 0
         voltage, response = scope.spectroscopy(col, row, units="px")
+        read_end = perf_counter_ns() if measure_processing else 0
         q, rarity, features = scorer(voltage, response, (row, col, attempt))
         decision, reason = _decision(policy, q, rarity, features, models.roughness_limit)
         update = decision in {"novelty", "valid"}
         if update and policy not in {"random", "maximin"}:
             gp.update(covariates[point], rarity)
+        if quality_gp is not None:
+            quality_classes.add(update)
+            quality_gp.update(covariates[point], float(update))
         if decision == "novelty" and explored_neighborhoods is not None and not explored_neighborhoods[row, col]:
             radius = DIVERSITY_RADIUS
             explored_neighborhoods[max(0, row - radius):row + radius + 1,
@@ -253,5 +270,9 @@ def run_policy(scope, models, policy, seed, *, budget=200, max_repeats=20,
             ))
         if refine is not None:
             refine(observation, point, response, visited, followup, gp, covariates)
+        if measure_processing:
+            observation["processing_ns"] = (read_start - start_ns) + (perf_counter_ns() - read_end)
         results.append(observation)
+        if stop_after is not None and stop_after(observation):
+            break
     return results

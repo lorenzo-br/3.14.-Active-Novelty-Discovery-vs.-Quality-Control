@@ -10,7 +10,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, brier_score_loss
 from sklearn.preprocessing import RobustScaler
 
-from .signals import DRIFT_NAMES, QUALITY_NAMES
+from .improvement_features import observation_features, quality_width
+from .signals import QUALITY_NAMES
 from .simulator import FAMILIES, distort, rng_for
 
 
@@ -37,20 +38,35 @@ class NoveltyModel:
         if objective == "generic":
             self.scaler = RobustScaler().fit(train)
             self.covariance = LedoitWolf().fit(self.scaler.transform(train))
-        elif objective != "opening":
+        elif objective not in {"opening", "opening_center"}:
             raise ValueError(f"Unknown novelty objective {objective}")
         self.reference = np.sort(self._scores(cal))
+        if objective == "opening_center":
+            valid = np.isfinite(cal[:, -1])
+            self.center_reference = np.sort(cal[valid, -1])
+            self.joint_reference = np.sort(self._joint(cal[valid])) if np.any(valid) else np.array([])
 
     def _scores(self, features):
-        if self.objective == "opening":
+        if self.objective in {"opening", "opening_center"}:
             # Exploratory, one-sided utility from the three pointwise openings
             # already in the observations. The integrated oracle remains hidden.
             return np.mean(features[:, :3], axis=1)
         return self.covariance.mahalanobis(self.scaler.transform(features))
 
+    def _opening_percentile(self, features):
+        return np.searchsorted(self.reference, self._scores(features), side="right") / len(self.reference)
+
+    def _joint(self, features):
+        center = np.searchsorted(self.center_reference, features[:, -1], side="right") / len(self.center_reference)
+        return np.maximum(self._opening_percentile(features), center)
+
     def percentile(self, features):
-        values = self._scores(features)
-        return np.searchsorted(self.reference, values, side="right") / len(self.reference)
+        ranked = self._opening_percentile(features)
+        if self.objective == "opening_center" and self.joint_reference.size:
+            valid = np.isfinite(features[:, -1])
+            joint = self._joint(features[valid])
+            ranked[valid] = np.searchsorted(self.joint_reference, joint, side="right") / len(self.joint_reference)
+        return ranked
 
 
 @dataclass
@@ -64,14 +80,28 @@ class Models:
     roughness_limit: float
     report: dict
     drift_features: bool = False
+    qc_variant: str | None = None
+    baseline_quality: "Models | None" = None
 
-    def predict_many(self, features):
-        count = QUALITY_COUNT + (len(DRIFT_NAMES) if self.drift_features else 0)
+    def features(self, geometry, response):
+        return observation_features(geometry, response, drift=self.drift_features, variant=self.qc_variant,
+                                    center=self.novelty.objective == "opening_center")
+
+    def quality_probability(self, features):
+        count = quality_width(self.drift_features, self.qc_variant)
         scaled = self.quality_scaler.transform(features[:, :count])
         logits = _raw_score(self.quality, scaled)
         probability = expit(self.calibration.intercept_[0] + self.calibration.coef_[0, 0] * logits)
-        novelty = self.novelty.percentile(features[:, count:])
-        return probability, novelty
+        if self.qc_variant is not None:
+            base = quality_width(self.drift_features, None)
+            missing = features[:, base] == 0
+            if np.any(missing):
+                probability[missing] = self.baseline_quality.quality_probability(features[missing, :base])
+        return probability
+
+    def predict_many(self, features):
+        count = quality_width(self.drift_features, self.qc_variant)
+        return self.quality_probability(features), self.novelty.percentile(features[:, count:])
 
     def predict(self, features):
         # The runner usually supplies cached batch predictions via its scorer.
@@ -103,21 +133,29 @@ def _samples(scene, quota, *, purpose):
             yield part, int(row), int(col)
 
 
-def train_models(scenes, quick=False, objective="generic", *, drift=False):
+def train_models(scenes, quick=False, objective="generic", *, drift=False, qc_variant=None, baseline_quality=None):
+    if qc_variant is not None and (drift or baseline_quality is None or baseline_quality.qc_variant is not None
+                                   or baseline_quality.drift_features):
+        raise ValueError("An isolated QC feature requires the published QC as its fallback")
     quota = {"train": 320, "cal": 120, "select": 120} if quick else {
         "train": 1200, "cal": 400, "select": 400,
     }
     partitions = {key: [] for key in quota}
     pair_cache = []
-    count = QUALITY_COUNT + (len(DRIFT_NAMES) if drift else 0)
+    count = quality_width(drift, qc_variant)
     families = (*FAMILIES, "drift") if drift else FAMILIES
+
+    def features(scene, response):
+        return observation_features(scene.geometry, response, drift=drift, variant=qc_variant,
+                                    center=objective == "opening_center")
+
     for scene in scenes:
         for part, row, col in _samples(scene, quota, purpose="development"):
             rng = rng_for("development", scene.name, row, col)
             native = scene.cube[row, col]
-            clean = scene.geometry.features(distort(native, "none", rng), drift=drift)
+            clean = features(scene, distort(native, "none", rng))
             family = str(rng.choice(families))
-            altered = scene.geometry.features(distort(native, family, rng), drift=drift)
+            altered = features(scene, distort(native, family, rng))
             partitions[part].extend(((clean, 0), (altered, 1)))
             if part == "cal":
                 # Use both genuinely ambiguous repeats and persistent corruptions.
@@ -126,8 +164,8 @@ def train_models(scenes, quick=False, objective="generic", *, drift=False):
                 next_family = family if persistent else (
                     str(rng.choice(families)) if rng.uniform() < 0.10 else "none"
                 )
-                retry = scene.geometry.features(distort(native, next_family, rng), drift=drift)
-                retry_clean = scene.geometry.features(distort(native, "none", rng), drift=drift)
+                retry = features(scene, distort(native, next_family, rng))
+                retry_clean = features(scene, distort(native, "none", rng))
                 pair_cache.extend(((altered, retry, next_family == "none"),
                                    (clean, retry_clean, True)))
     arrays = {
@@ -169,7 +207,8 @@ def train_models(scenes, quick=False, objective="generic", *, drift=False):
     report.update({"selected": chosen, "development_presets": [s.name for s in scenes],
                    "pixels_per_partition": {name: len(x) // 2 for name, (x, _) in arrays.items()},
                    "spike_cutoff": cutoff, "training_families": families, "drift_features": drift})
-    result = Models(quality, scaling, calibration, novelty, None, 0.0, cutoff, report, drift)
+    result = Models(quality, scaling, calibration, novelty, None, 0.0, cutoff, report, drift,
+                    qc_variant, baseline_quality)
     initial, retry, clean_retry = zip(*pair_cache)
     first_q, first_n = result.predict_many(np.stack(initial))
     next_q, next_n = result.predict_many(np.stack(retry))

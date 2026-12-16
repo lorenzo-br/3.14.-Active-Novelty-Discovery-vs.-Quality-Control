@@ -245,7 +245,7 @@ def _offline_panel(scene, models, sample_size, *, revision=False):
         y = scene.cube[row, col]
         for family in families:
             noise = rng_for("panel-reading", scene.name, row, col, family)
-            signal = scene.geometry.features(distort(y, family, noise), drift=models.drift_features)
+            signal = models.features(scene.geometry, distort(y, family, noise))
             panel.append((row, col, family, int(point) in uniform, signal))
     q, rarity = models.predict_many(np.stack([t[-1] for t in panel]))
     decisions = np.where(q < ACCEPT, np.where(rarity >= NOVELTY, "novelty", "valid"),

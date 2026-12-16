@@ -128,7 +128,7 @@ def _quality_panel(field, models):
     chosen = positions[rng.choice(len(positions), size=min(480, len(positions)), replace=False)]
     metrics = []
     for version, model in models.items():
-        clean = np.stack([field.geometry.features(field.cube[r, c], drift=model.drift_features)
+        clean = np.stack([model.features(field.geometry, field.cube[r, c])
                           for r, c in chosen])
         clean_q, _ = model.predict_many(clean)
         for family in STRESS:
@@ -136,7 +136,7 @@ def _quality_panel(field, models):
             for r, c in chosen:
                 perturbation = rng_for("pzt-external-panel", family, r, c)
                 y = distort(field.cube[r, c], family, perturbation)
-                altered.append(field.geometry.features(y, drift=model.drift_features))
+                altered.append(model.features(field.geometry, y))
             injected_q, _ = model.predict_many(np.stack(altered))
             count = len(chosen)
             metrics.append({
