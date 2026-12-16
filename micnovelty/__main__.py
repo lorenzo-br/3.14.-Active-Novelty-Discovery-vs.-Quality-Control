@@ -1,0 +1,85 @@
+"""Command-line entry point for the quick demonstration or full evaluation."""
+
+import argparse
+from multiprocessing import freeze_support
+
+from .benchmark import run_benchmark
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="python -m micnovelty")
+    sub = parser.add_subparsers(dest="command", required=True)
+    benchmark = sub.add_parser("benchmark", help="Run a paired held-out evaluation")
+    benchmark.add_argument("--profile", choices=["quick", "full"], default="quick")
+    benchmark.add_argument("--workers", type=int, default=1)
+    benchmark.add_argument("--objective", choices=["generic", "opening"], default="generic",
+                           help="Opening is an exploratory, physically targeted utility")
+    benchmark.add_argument("--output", help="Results directory, default results/<profile>")
+    benchmark.add_argument("--revision", action="store_true", help="Run the drift and acquisition comparison")
+    external = sub.add_parser("external", help="Evaluate frozen PTO models on public PZT")
+    external.add_argument("--input", default="data/external/pzt-1482091-Data.mat")
+    external.add_argument("--selection", default="results/full-revision/selection.json")
+    external.add_argument("--output", default="results/external")
+    external.add_argument("--download", action="store_true", help="Fetch the verified Zenodo Data.mat")
+    superpixels = sub.add_parser("superpixels", help="Compare grouped acquisition and follow-up checks")
+    superpixels.add_argument("--profile", choices=["quick", "full", "coverage", "checks"], default="quick")
+    superpixels.add_argument("--workers", type=int, default=1)
+    superpixels.add_argument("--output", help="Defaults to results/<profile>-superpixels")
+    adaptive = sub.add_parser("adaptive", help="Refine topographic groups using acquired spectra")
+    adaptive.add_argument("--profile", choices=["quick", "full", "recheck"], default="quick")
+    adaptive.add_argument("--workers", type=int, default=1)
+    adaptive.add_argument("--output", help="Defaults to results/<profile>-adaptive")
+    adaptive.add_argument("--reference", help="Frozen full-study protocol for recheck")
+    kernels = sub.add_parser("kernels", help="Select and test GP kernels for GP + QC and SLICO")
+    kernels.add_argument("--profile", choices=["quick", "full", "recheck"], default="quick")
+    kernels.add_argument("--workers", type=int, default=1)
+    kernels.add_argument("--output", help="Defaults to results/<profile>-kernels")
+    kernels.add_argument("--reference", help="Frozen full-study protocol for recheck")
+    args = parser.parse_args()
+    if args.command == "kernels":
+        from .kernel_study import run_kernels
+
+        out = args.output or f"results/{args.profile}-kernels"
+        result = run_kernels(out, args.profile, args.workers, reference=args.reference)
+        if args.profile == "recheck":
+            from pathlib import Path
+
+            from .kernel_report import finalize
+
+            protocol = Path(args.reference or "results/full-kernels/locked_protocol.json")
+            decision = finalize(protocol.parent, out)["recommended"]
+            print(f"Recommended structure and kernel: {decision['structure']} / {decision['kernel']}")
+        print(f"Kernel results written to {out} ({result['test_episodes']} locked test episodes)")
+        return
+    if args.command == "adaptive":
+        from .adaptive_study import run_adaptive
+
+        out = args.output or f"results/{args.profile}-adaptive"
+        result = run_adaptive(out, args.profile, args.workers, reference=args.reference)
+        print(f"Adaptive results written to {out} ({result['test_episodes']} locked test episodes)")
+        return
+    if args.command == "superpixels":
+        from .superpixel_study import run_superpixels
+
+        out = args.output or f"results/{args.profile}-superpixels"
+        report = run_superpixels(out, args.profile, args.workers)
+        print(f"Superpixel results written to {out} ({report['episodes']} episodes)")
+        return
+    if args.command == "external":
+        from .external import download, run_external
+
+        if args.download:
+            download(args.input)
+        results = run_external(args.input, args.output, args.selection)
+        print(f"External results written to {args.output} ({results['episodes']} episodes)")
+        return
+    suffix = "-revision" if args.revision else ("-opening" if args.objective == "opening" else "")
+    out = args.output or f"results/{args.profile}{suffix}"
+    report = run_benchmark(out, args.profile, args.workers, progress=lambda text: print(text, flush=True),
+                           objective=args.objective, revision=args.revision)
+    print(f"Results written to {out} ({report['runtime']['seconds']:.1f} s before rendering)")
+
+
+if __name__ == "__main__":
+    freeze_support()
+    main()

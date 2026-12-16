@@ -1,0 +1,92 @@
+1
+00:00:00,000 --> 00:00:04,927
+A strange curve can be a new material response, an acquisition fault,
+
+2
+00:00:04,927 --> 00:00:09,855
+or an unresolved case. These are actual decisions from the recorded replay.
+
+3
+00:00:09,855 --> 00:00:14,782
+The middle example is persistent clipping, and the uncertain reading stays out
+
+4
+00:00:14,782 --> 00:00:19,709
+of the model. The challenge is to decide what to do without
+
+5
+00:00:19,709 --> 00:00:23,815
+spending the entire scan budget on checking the same point.
+
+6
+00:00:24,520 --> 00:00:30,170
+We estimate quality and novelty separately. Comparing both branches across cycles gives
+
+7
+00:00:30,170 --> 00:00:35,820
+a feature for common-mode drift. We use the Gaussian process to find
+
+8
+00:00:35,820 --> 00:00:41,470
+new positions and test whether downweighting neighborhoods that already have a candidate
+
+9
+00:00:41,470 --> 00:00:47,120
+helps. Every repeat counts against the same two hundred spectroscopy calls as
+
+10
+00:00:47,120 --> 00:00:47,590
+exploration.
+
+11
+00:00:48,320 --> 00:00:54,938
+The controlled evaluation contains 2700 episodes on three pre-acquired lead titanate maps.
+
+12
+00:00:54,938 --> 00:01:01,557
+In mixed faults, the unfiltered Gaussian process accepted about 17.1 injected readings
+
+13
+00:01:01,557 --> 00:01:08,175
+per episode. The selected policy accepted 0.73. The discovery curve shows distinct
+
+14
+00:01:08,175 --> 00:01:14,794
+regions rather than a count of how often the same site was
+
+15
+00:01:14,794 --> 00:01:15,345
+flagged.
+
+16
+00:01:16,080 --> 00:01:21,602
+We held out step drift and smooth drift. The revised gate reached
+
+17
+00:01:21,602 --> 00:01:27,123
+both acceptance and retention targets in 4 out of 6 preset and
+
+18
+00:01:27,123 --> 00:01:32,645
+fault combinations. We also tested a separate switching-center reference. Both references describe
+
+19
+00:01:32,645 --> 00:01:37,246
+recorded signal behavior and invite physical follow-up on the sample.
+
+20
+00:01:37,960 --> 00:01:43,118
+We required a repeat policy to improve discovery over the same acquisition
+
+21
+00:01:43,118 --> 00:01:48,275
+without repeats while keeping the artifact rate low. On these maps, we
+
+22
+00:01:48,275 --> 00:01:53,433
+kept a no-repeat policy as the default. The executed notebook, code and
+
+23
+00:01:53,433 --> 00:01:57,731
+full measurement logs allow a judge to reproduce the decision.
+
