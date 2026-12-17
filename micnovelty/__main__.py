@@ -49,7 +49,26 @@ def main():
     refinement.add_argument("--workers", type=int, default=4)
     refinement.add_argument("--output", help="Defaults to results/refinement[-quick]")
     refinement.add_argument("--pzt", help="Path to the verified public PZT Data.mat")
+    alerts = sub.add_parser("alert-cost", help="Re-score archived logs with a cost per novelty nomination")
+    alerts.add_argument("--output", default="results/alert-cost")
+    unseen = sub.add_parser("unseen-faults", help="Test the quality gate on fault families left out of training")
+    unseen.add_argument("--profile", choices=["quick", "full"], default="full")
+    unseen.add_argument("--workers", type=int, default=4)
+    unseen.add_argument("--output", help="Defaults to results/unseen-faults[-quick]")
     args = parser.parse_args()
+    if args.command == "alert-cost":
+        from .alert_cost_study import run_alert_cost_study
+
+        result = run_alert_cost_study(args.output)
+        print(f"Alert-cost study saved to {args.output} ({result['episodes']} archived episodes)")
+        return
+    if args.command == "unseen-faults":
+        from .unseen_fault_study import run_unseen_fault_study
+
+        out = args.output or ("results/unseen-faults" if args.profile == "full" else "results/unseen-faults-quick")
+        result = run_unseen_fault_study(out, args.profile, args.workers)
+        print(f"Unseen-fault study saved to {out} ({result['episodes']} episodes)")
+        return
     if args.command == "refinement":
         from .refinement_study import run_refinement_study
 

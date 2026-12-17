@@ -15,6 +15,9 @@ PRESETS = ("PTO_BEPS_1d3um", "PTO_BEPS_1d7um", "PTO_BEPS_3um")
 FAMILIES = ("spikes", "low_snr", "contact_loss", "clipping")
 SCENARIOS = ("replay", "transient", "mixed", "drift_holdout")
 DRIFT_STRESS = {"drift_step_holdout": "drift_step", "drift_smooth_holdout": "drift_smooth"}
+FAMILY_SCENARIOS = {f"{family}_only": family for family in FAMILIES}
+PREVALENCE = 0.10
+BURST_CALLS = 10
 
 
 def rng_for(*tokens):
@@ -100,11 +103,29 @@ def persistent_mask(shape, seed, name):
     return mask
 
 
+def burst_timeline(seed, name):
+    """Yield the fault of each successive call, whatever its position.
+
+    A two-state Markov chain starts from its stationary law, so every call is faulty with
+    probability PREVALENCE. Bursts last BURST_CALLS calls on average and keep one family.
+    """
+    rng = rng_for("burst", seed, name)
+    family, onset = "none", PREVALENCE
+    while True:
+        if family == "none":
+            if rng.uniform() < onset:
+                family = str(rng.choice(FAMILIES))
+        elif rng.uniform() < 1 / BURST_CALLS:
+            family = "none"
+        onset = PREVALENCE / ((1 - PREVALENCE) * BURST_CALLS)
+        yield family
+
+
 class ControlledMicroscope:
     """Drop-in acquisition methods. Evaluator metadata lives in a separate ledger."""
 
     def __init__(self, name, scenario, seed, truth, *, base_scope=None):
-        if scenario not in SCENARIOS and scenario not in DRIFT_STRESS:
+        if scenario not in (*SCENARIOS, *DRIFT_STRESS, *FAMILY_SCENARIOS, "burst"):
             raise ValueError(f"Unknown scenario {scenario}")
         # mexpsimu 0.1.1 stores the tip in an immutable position object and
         # replaces that object on a move. A shallow copy shares only read data.
@@ -116,6 +137,7 @@ class ControlledMicroscope:
         self._counts = Counter()
         shape = self._scope.dataset.measurement_shape
         self._patch = persistent_mask(shape, seed, name) if scenario == "mixed" else None
+        self._timeline = burst_timeline(seed, name) if scenario == "burst" else None
 
     @property
     def position(self):
@@ -139,14 +161,18 @@ class ControlledMicroscope:
         else:
             rng = rng_for("reading", self._name, self._scenario, self._seed, row, col, attempt)
             persistent = self._patch is not None and self._patch[row, col]
-            probability = 0.05 if self._scenario == "mixed" else 0.10
+            probability = 0.05 if self._scenario == "mixed" else PREVALENCE
             if persistent:
                 family = "clipping"
+            elif self._timeline is not None:
+                family = next(self._timeline)
             elif rng.uniform() < probability:
                 if self._scenario == "drift_holdout":
                     family = "drift"
                 elif self._scenario in DRIFT_STRESS:
                     family = DRIFT_STRESS[self._scenario]
+                elif self._scenario in FAMILY_SCENARIOS:
+                    family = FAMILY_SCENARIOS[self._scenario]
                 else:
                     family = str(rng.choice(FAMILIES))
             setting = rng_for("persistent", self._name, self._seed, row, col) if persistent else None

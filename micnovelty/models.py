@@ -136,7 +136,7 @@ def _samples(scene, quota, *, purpose):
 
 
 def train_models(scenes, quick=False, objective="generic", *, drift=False, qc_variant=None, baseline_quality=None,
-                 amplitude_free=False):
+                 amplitude_free=False, fault_families=FAMILIES):
     if qc_variant is not None and (drift or baseline_quality is None or baseline_quality.qc_variant is not None
                                    or baseline_quality.drift_features):
         raise ValueError("An isolated QC feature requires the published QC as its fallback")
@@ -146,7 +146,7 @@ def train_models(scenes, quick=False, objective="generic", *, drift=False, qc_va
     partitions = {key: [] for key in quota}
     pair_cache = []
     count = quality_width(drift, qc_variant)
-    families = (*FAMILIES, "drift") if drift else FAMILIES
+    families = (*fault_families, "drift") if drift else fault_families
 
     def features(scene, response):
         return observation_features(scene.geometry, response, drift=drift, variant=qc_variant,

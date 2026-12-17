@@ -13,6 +13,7 @@ MAIN_RESULTS = (
     "quick-revision", "quick-superpixels", "full-superpixels", "coverage-superpixels",
     "checks-superpixels", "quick-adaptive", "full-adaptive", "recheck-adaptive",
     "quick-kernels", "full-kernels", "recheck-kernels", "improvement-tests", "refinement", "full-raster",
+    "alert-cost", "unseen-faults",
 )
 FULL_CALL_LOGS = {"full", "full-revision", "full-opening", "external", "full-raster"}
 RESULT_SUFFIXES = {".csv", ".gz", ".json", ".md", ".npz", ".png"}
