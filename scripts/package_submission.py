@@ -18,7 +18,7 @@ MAIN_RESULTS = (
 FULL_CALL_LOGS = {"full", "full-revision", "full-opening", "external", "full-raster"}
 RESULT_SUFFIXES = {".csv", ".gz", ".json", ".md", ".npz", ".png"}
 COMMON_FILES = (
-    ".gitignore", "requirements-lock.txt", "requirements.txt",
+    ".gitignore", "LICENSE", "requirements-lock.txt", "requirements.txt",
     "challenge/README.md", "challenge/3.14. Active Novelty Discovery vs. Quality Control.pdf",
     "data/README.md", "docs/external-validation.md", "external_pzt_validation.ipynb",
 )

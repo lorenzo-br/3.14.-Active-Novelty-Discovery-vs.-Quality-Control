@@ -153,3 +153,7 @@ The notebook makes 200 measurements on each map with a fixed seed and checks eve
 | Kenny Douglas Grzesczak | Multidisciplinary Developer |
 
 itt-Oceaneon / UNISINOS; Emergeware Technologies
+
+## License
+
+[MIT](LICENSE). The license covers the code and documents of this repository. The simulator recordings, the PZT data and the challenge brief belong to their providers.
