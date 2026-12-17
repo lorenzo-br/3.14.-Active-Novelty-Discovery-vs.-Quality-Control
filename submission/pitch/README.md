@@ -1,12 +1,12 @@
-# Presentation script
+# Live presentation
 
 **EmergeCheck · Microscopy Hackathon 3 · Challenge 3.14**
 
-Seven slides, about **2 min 55 s** at a steady pace. Read the narration aloud and use the slide notes for the transitions. Keep the recording under three minutes.
+Seven slides, about **2 min 55 s** at a steady pace. Read the narration aloud and use the slide notes for the transitions. This version is for presenting in person. The submitted video has its own script.
 
 ## Framing
 
-- Use 16:9 slides and place the camera in the bottom right, taking up about one-fifth of the frame width.
+- Use 16:9 slides and keep the bottom right free for the presenter's camera, about one-fifth of the frame width.
 - Position the figures across the left three-quarters and place the title above them. On the results slide, keep the bars, units, and all four values visible.
 - Advance at the end of each narration block. On slide 5, keep the left chart in view until you say “With the same two hundred measurements.” Keep the last slide on screen until the narration ends.
 
@@ -66,7 +66,7 @@ Show the measured points and the rings marking the first correct nomination of e
 
 > The method has limits. Discovery ranged from about two thirds of the regions on one map to one in eight on another, and the filter misses slow drift. On one map it set aside a third of the readings. We traced part of that to a single amplitude feature and report the test in the repository. The notebook reproduces the agent’s decisions, and the code and call logs are public. The next step is to test the candidates on new specimens.
 
-## Before recording
+## Before presenting
 
 - Time the narration from the first word to the last. The seven blocks hold about 390 words.
 - Describe 200 calls per episode as the benchmark measurement budget. [Benchmark configuration](../../micnovelty/benchmark.py)

@@ -24,7 +24,7 @@ COMMON_FILES = (
 )
 MAIN_FILES = (
     "README.md", "novelty_vs_quality_control.ipynb", "gp_kernel_comparison.ipynb",
-    "docs/experiments.md", "scripts/build_submission.py", "scripts/build_video.ps1",
+    "docs/experiments.md", "scripts/build_readme_figures.py", "scripts/build_submission.py", "scripts/build_video.ps1",
     "scripts/package_submission.py", "scripts/revision_submission.py", "scripts/raster_coverage.py",
     "submission/README.md", "submission/EmergeCheck_Project_Summary.pdf",
     "submission/EmergeCheck_Project_Summary.docx", "submission/pitch/README.md",
@@ -92,6 +92,8 @@ def main():
     shared.extend(result_files("external"))
 
     main_files = [ROOT / name for name in MAIN_FILES]
+    main_files.extend((ROOT / "docs/images").iterdir())
+    main_files.extend((ROOT / "submission/pitch/figures").glob("*.png"))
     for study in MAIN_RESULTS:
         main_files.extend(result_files(study))
     external_files = [
