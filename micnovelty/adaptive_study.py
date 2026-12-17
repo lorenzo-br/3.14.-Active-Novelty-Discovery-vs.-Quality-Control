@@ -21,14 +21,14 @@ from .simulator import ControlledMicroscope, PRESETS, load_scene
 
 ARMS = {
     "gp_qc": ("GP + QC", None),
-    "blocks": ("Blocos fixos + GP + QC", GroupPlan(kind="blocks", coverage_only=True)),
-    "static": ("SLICO topográfico fixo", GroupPlan(coverage_only=True)),
-    "texture": ("SLICO topográfico multicanal", RefinementPlan(mode="texture")),
-    "posterior_light": ("SLICO + GP espectral, peso 0,30", RefinementPlan(weight=.30)),
-    "posterior_heavy": ("SLICO + GP espectral, peso 0,75", RefinementPlan(weight=.75)),
-    "local_24": ("Watershed passivo, contraste 0,24", RefinementPlan(mode="local", contrast=.24)),
-    "local_34": ("Watershed passivo, contraste 0,34", RefinementPlan(mode="local", contrast=.34)),
-    "probe": ("Watershed com sondagem", RefinementPlan(mode="local", contrast=.24, probe_limit=MAX_PROBES)),
+    "blocks": ("Fixed blocks + GP + QC", GroupPlan(kind="blocks", coverage_only=True)),
+    "static": ("Fixed topographic SLICO", GroupPlan(coverage_only=True)),
+    "texture": ("Multichannel topographic SLICO", RefinementPlan(mode="texture")),
+    "posterior_light": ("SLICO + spectral GP, weight 0.30", RefinementPlan(weight=.30)),
+    "posterior_heavy": ("SLICO + spectral GP, weight 0.75", RefinementPlan(weight=.75)),
+    "local_24": ("Passive watershed, contrast 0.24", RefinementPlan(mode="local", contrast=.24)),
+    "local_34": ("Passive watershed, contrast 0.34", RefinementPlan(mode="local", contrast=.34)),
+    "probe": ("Watershed with probing", RefinementPlan(mode="local", contrast=.24, probe_limit=MAX_PROBES)),
 }
 ADAPTIVE = tuple(name for name, (_, plan) in ARMS.items() if name.startswith(("posterior", "local", "probe")))
 TEST_COMPARISONS = (
@@ -207,6 +207,9 @@ def run_adaptive(output, profile="quick", workers=1, progress=print, reference=N
         original_path = Path(reference or "results/full-adaptive/locked_protocol.json")
         raw = original_path.read_bytes()
         original = json.loads(raw)
+        # Localize display labels before comparing the archived acquisition settings.
+        original["arms"] = {name: {**settings, "label": arm_parameters.get(name, {}).get("label")}
+                            for name, settings in original["arms"].items()}
         expected = {"profile": "full", "preset_hashes": hashes, "arms": arm_parameters,
                     "software": software, "constants": constants}
         if any(original[key] != value for key, value in expected.items()):

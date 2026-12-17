@@ -417,20 +417,20 @@ def _timing(directory):
 def _report(output, chosen_qc, static, online_center, acquisition, verdict, external):
     baseline, candidate = OFFICIAL, verdict["candidate"]["name"]
     delta = verdict["mixed_paired"]
-    lines = ["# Testes controlados de melhoria do GP + QC", "",
-             f"**Decisão.** {'Adotar a variante confirmada.' if verdict['adopt'] else 'Manter o GP + QC publicado.'}", "",
-             "## Desenvolvimento", "", f"- QC selecionado no painel: `{chosen_qc}`.",
-             f"- Abertura + centro passou na trajetória fixa: {'sim' if static else 'não'}.",
-             (f"- Abertura + centro passou na aquisição online fixa: {'sim' if online_center else 'não'}." if static
-              else "- A abertura + centro ficou na trajetória fixa, pois excedeu a margem de perda de abertura."),
-             f"- Aquisição selecionada: `{acquisition}`.", "", "### Controle de qualidade", "",
-             "| Variante | Deriva aceita em 1,7 µm | Maior perda de retenção uniforme | Elegível |",
+    lines = ["# Controlled GP + QC improvement tests", "",
+             f"**Decision.** {'Adopt the confirmed variant.' if verdict['adopt'] else 'Keep the published GP + QC.'}", "",
+             "## Development", "", f"- QC selected by the panel: `{chosen_qc}`.",
+             f"- Opening + switching center passed on the fixed trajectory: {'yes' if static else 'no'}.",
+             (f"- Opening + switching center passed in the fixed online acquisition test: {'yes' if online_center else 'no'}."
+              if static else "- Opening + switching center exceeded the opening loss margin on the fixed trajectory."),
+             f"- Selected acquisition policy: `{acquisition}`.", "", "### Quality control", "",
+             "| Variant | Drift accepted at 1.7 µm | Largest loss of uniform-sample retention | Eligible |",
              "|---|---:|---:|---|"]
     for r in read_csv(output / "qc_gates.csv"):
         lines.append(f"| {r['quality_variant']} | {float(r['mean_1d7um_drift_accepted']):.1%} | "
-                     f"{100 * float(r['worst_uniform_loss']):.1f} p.p. | {'Sim' if r['eligible'] == 'True' else 'Não'} |")
-    lines.extend(["", "### Descoberta com trajetórias fixas e aquisição livre", "",
-                  "| Etapa | Política | AUC de abertura | AUC de centro | Artefatos aceitos por episódio |",
+                     f"{100 * float(r['worst_uniform_loss']):.1f} pp | {'Yes' if r['eligible'] == 'True' else 'No'} |")
+    lines.extend(["", "### Discovery with fixed trajectories and active acquisition", "",
+                  "| Stage | Policy | Opening AUC | Switching-center AUC | Accepted artifacts per episode |",
                   "|---|---|---:|---:|---:|"])
     for stage in ("novelty-fixed", "novelty-online", "acquisition"):
         path = output / stage / "means.csv"
@@ -440,32 +440,32 @@ def _report(output, chosen_qc, static, online_center, acquisition, verdict, exte
                     lines.append(f"| {stage} | {r['policy']} | {float(r['discovery_auc']):.4f} | "
                                  f"{float(r['switch_discovery_auc']):.4f} | {float(r['accepted_artifacts']):.2f} |")
     lines.extend(["",
-             "## Confirmação pareada no cenário misto", "",
-             f"Comparação de `{candidate}` com `{baseline}`. O intervalo reamostra sementes com o mesmo sorteio nos mapas.", "",
-             "| Métrica | Diferença média | IC 95% |", "|---|---:|---:|"])
-    for metric, label in (("discovery_auc", "AUC de abertura"), ("switch_discovery_auc", "AUC de centro"),
-                          ("fraction_discovered", "Fração descoberta aos 200"),
-                          ("accepted_artifacts", "Artefatos aceitos por episódio")):
+             "## Paired confirmation under mixed faults", "",
+             f"Comparison of `{candidate}` with `{baseline}`. The interval resamples the same seeds across the maps.", "",
+             "| Metric | Mean difference | 95% CI |", "|---|---:|---:|"])
+    for metric, label in (("discovery_auc", "Opening AUC"), ("switch_discovery_auc", "Switching-center AUC"),
+                          ("fraction_discovered", "Fraction discovered at 200 calls"),
+                          ("accepted_artifacts", "Accepted artifacts per episode")):
         r = delta[metric]
         interval = "—" if r["ci_low"] is None else f"[{r['ci_low']:+.4f}, {r['ci_high']:+.4f}]"
         lines.append(f"| {label} | {r['mean_delta']:+.4f} | {interval} |")
-    lines.extend(["", "A confirmação usa sementes novas nas mesmas gravações de PTO. "
-                  "O perfil quick serve para verificar a execução.", "", "## Transferência e processamento", "",
-                  f"Transferência PZT: {external}. A calibração usa somente os mapas de PTO."])
+    lines.extend(["", "Confirmation uses new seeds on the same PTO recordings. "
+                  "The quick profile checks execution.", "", "## Transfer and processing", "",
+                  f"PZT transfer: {external}. Calibration uses the PTO maps only."])
     transfer = output / "external/means.csv"
     if transfer.is_file():
-        lines.extend(["", "| PZT com falhas mistas | AUC de abertura | AUC de centro | Artefatos aceitos por episódio |",
+        lines.extend(["", "| PZT under mixed faults | Opening AUC | Switching-center AUC | Accepted artifacts per episode |",
                       "|---|---:|---:|---:|"])
         for r in read_csv(transfer):
             if (r["scope"], r["scenario"]) == ("pooled", "external_mixed"):
                 lines.append(f"| {r['policy']} | {float(r['discovery_auc']):.4f} | "
                              f"{float(r['switch_discovery_auc']):.4f} | {float(r['accepted_artifacts']):.2f} |")
-    lines.extend(["", "| Processamento no replay | Mediana (ms) | P95 (ms) |",
+    lines.extend(["", "| Replay processing | Median (ms) | P95 (ms) |",
                   "|---|---:|---:|"])
     for r in read_csv(output / "confirmation/processing_latency.csv"):
         lines.append(f"| {r['policy']} | {float(r['median_ms']):.2f} | {float(r['p95_ms']):.2f} |")
-    lines.extend(["", "A leitura de espectroscopia e o ajuste dos modelos ficam fora da medida de processamento.", ""])
-    (output / "results.md").write_text("\n".join(lines), encoding="utf-8")
+    lines.extend(["", "Processing time excludes spectroscopy and model fitting.", ""])
+    (output / "results.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
 
 
 def _external(output, path, candidate, scenes, workers, profile):
@@ -498,7 +498,7 @@ def _external(output, path, candidate, scenes, workers, profile):
                                         "arms": [asdict(arm) for arm in arms], "reference_masks": {
                                             "opening": _mask_digest(external_field.regions),
                                             "center": _mask_digest(external_field.switch_regions)}})
-    return f"{len(tasks)} casos pareados em `external/`"
+    return f"{len(tasks)} paired cases in `external/`"
 
 
 def run_improvement_study(output, profile="full", workers=4, pzt=None):
@@ -571,7 +571,7 @@ def run_improvement_study(output, profile="full", workers=4, pzt=None):
     qc_summary = {k: float(qc_row[k]) for k in ("worst_uniform_loss", "worst_candidate_loss")}
     verdict = _confirmation(comparisons, chosen_qc, qc_summary, candidate, profile)
     external = (_external(output, pzt_path, candidate, scenes, workers, profile) if pzt_path.is_file() else
-                f"arquivo ausente em {pzt_path}")
+                f"no data file at {pzt_path}")
     verdict["external"] = external
     verdict["deployment"] = verdict["candidate"] if verdict["adopt"] else asdict(baseline)
     _assert_frozen(frozen, references, protocol)

@@ -8,9 +8,9 @@ from .kernels import BASELINE
 from .report import _plot_setup, _save, read_csv
 
 
-LABELS = {"gp_qc": "GP + QC", "slico_texture": "SLICO + textura + GP + QC"}
-SCENARIOS = {"mixed": "Falhas mistas", "replay": "Replay sem injeção", "drift_step_holdout": "Deriva em degrau",
-             "drift_smooth_holdout": "Deriva suave", "drift_holdout": "Deriva linear"}
+LABELS = {"gp_qc": "GP + QC", "slico_texture": "SLICO + texture + GP + QC"}
+SCENARIOS = {"mixed": "Mixed faults", "replay": "Replay without injection", "drift_step_holdout": "Step drift",
+             "drift_smooth_holdout": "Smooth drift", "drift_holdout": "Linear drift"}
 
 
 def _compare(profiles, method, reference):
@@ -46,8 +46,8 @@ def _development(directory, plt):
     fig, axes = plt.subplots(1, 2, figsize=(9.8, 4.1), layout="constrained", sharey=True)
     for ax, (structure, title) in zip(axes, LABELS.items(), strict=True):
         rows = [row for row in ranking if row["structure"] == structure]
-        for eligible, color, label in (("False", "#bb613d", "Fora dos limites"),
-                                       ("True", "#267d69", "Dentro dos limites")):
+        for eligible, color, label in (("False", "#bb613d", "Outside limits"),
+                                       ("True", "#267d69", "Within limits")):
             selected = [row for row in rows if row["eligible"] == eligible]
             ax.scatter([float(r["mixed_artifacts_per_100"]) for r in selected],
                        [float(r["score"]) for r in selected], label=label, color=color, alpha=.8)
@@ -57,19 +57,19 @@ def _development(directory, plt):
             align = "right" if x > sum(ax.get_xlim()) / 2 else "left"
             ax.annotate(row["kernel"], (x, y), xytext=(-6 if align == "right" else 6, 6),
                         textcoords="offset points", ha=align, fontsize=8)
-        ax.set(title=title, xlabel="Artefatos aceitos por 100 chamadas")
+        ax.set(title=title, xlabel="Accepted artifacts per 100 calls")
         ax.grid(alpha=.2)
-    axes[0].set_ylabel("Média das AUCs a 100 e 160 chamadas")
+    axes[0].set_ylabel("Mean discovery AUC at 100 and 160 calls")
     axes[0].legend(frameon=False, fontsize=8)
-    fig.suptitle("Seleção do kernel no cenário misto", weight="bold")
+    fig.suptitle("Kernel selection under mixed faults", weight="bold")
     _save(fig, directory, "kernel_development")
     plt.close(fig)
 
 
 def _test(directory, profiles, plt):
     fig, axes = plt.subplots(1, 2, figsize=(9.5, 3.8), layout="constrained")
-    for ax, (metric, caption) in zip(axes, (("discovery_auc", "Δ AUC de descoberta"),
-                                         ("artifacts_per_100", "Δ artefatos por 100 chamadas")), strict=True):
+    for ax, (metric, caption) in zip(axes, (("discovery_auc", "Δ discovery AUC"),
+                                         ("artifacts_per_100", "Δ artifacts per 100 calls")), strict=True):
         labels = []
         for profile, color in zip(profiles, ("#256caa", "#267d69"), strict=True):
             for structure, label in LABELS.items():
@@ -84,27 +84,27 @@ def _test(directory, profiles, plt):
         ax.invert_yaxis()
         ax.grid(axis="x", alpha=.2)
     axes[1].tick_params(labelleft=False, left=False)
-    fig.suptitle("Kernel selecionado em relação ao Matérn 5/2 original · falhas mistas", weight="bold")
+    fig.suptitle("Selected kernel relative to the original Matérn 5/2 · mixed faults", weight="bold")
     _save(fig, directory, "kernel_confirmation")
     plt.close(fig)
 
 
 def _profile_report(directory, profile):
     manifest = profile["manifest"]
-    text = ["# Comparação de kernels do GP", "",
-            f"{manifest['test_episodes']} episódios de teste, {manifest['budget']} chamadas por episódio. "
-            "GP + QC e SLICO com textura usam o mesmo QC e orçamento.", "",
-            "| Cenário | Estrutura | Kernel | Papel | AUC | Regiões ao final | Artefatos aceitos |",
+    text = ["# GP kernel comparison", "",
+            f"{manifest['test_episodes']} test episodes, {manifest['budget']} calls per episode. "
+            "GP + QC and SLICO with texture use the same QC and budget.", "",
+            "| Scenario | Structure | Kernel | Role | AUC | Final regions | Accepted artifacts |",
             "|---|---|---|---|---:|---:|---:|"]
     for scenario in manifest["test_scenarios"]:
         for structure, label in LABELS.items():
-            for role, description in (("reference", "Original"), ("selected", "Selecionado")):
+            for role, description in (("reference", "Original"), ("selected", "Selected")):
                 r = profile["means"][f"{structure}/{role}"][scenario]
                 text.append(f"| {SCENARIOS[scenario]} | {label} | {r['kernel']} | {description} | "
                             f"{r['discovery_auc']:.3f} | {r['fraction_discovered']:.1%} | {r['accepted_artifacts']:.2f} |")
-    text.extend(["", "A seleção usou sementes de desenvolvimento. As estimativas de teste se aplicam aos três mapas "
-                 "de PTO estudados. Os intervalos no CSV usam reamostragem de sementes pareadas.", ""])
-    (directory / "results.md").write_text("\n".join(text), encoding="utf-8")
+    text.extend(["", "Kernel selection used the development seeds. The test estimates apply to the three studied "
+                 "PTO maps. The CSV intervals use paired seed resampling.", ""])
+    (directory / "results.md").write_text("\n".join(text), encoding="utf-8", newline="\n")
 
 
 def finalize(full_directory, recheck_directory):

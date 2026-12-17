@@ -200,7 +200,7 @@
       "label": "GP + QC"
     },
     "blocks": {
-      "label": "Blocos fixos + GP + QC",
+      "label": "Fixed blocks + GP + QC",
       "kind": "blocks",
       "groups": 64,
       "pixel_choice": "gp",
@@ -210,7 +210,7 @@
       "coverage_only": true
     },
     "static": {
-      "label": "SLICO topogr\u00e1fico fixo",
+      "label": "Fixed topographic SLICO",
       "kind": "slico",
       "groups": 64,
       "pixel_choice": "gp",
@@ -220,7 +220,7 @@
       "coverage_only": true
     },
     "texture": {
-      "label": "SLICO topogr\u00e1fico multicanal",
+      "label": "Multichannel topographic SLICO",
       "kind": "slico",
       "groups": 64,
       "pixel_choice": "gp",
@@ -234,7 +234,7 @@
       "probe_limit": 0
     },
     "posterior_light": {
-      "label": "SLICO + GP espectral, peso 0,30",
+      "label": "SLICO + spectral GP, weight 0.30",
       "kind": "slico",
       "groups": 64,
       "pixel_choice": "gp",
@@ -248,7 +248,7 @@
       "probe_limit": 0
     },
     "posterior_heavy": {
-      "label": "SLICO + GP espectral, peso 0,75",
+      "label": "SLICO + spectral GP, weight 0.75",
       "kind": "slico",
       "groups": 64,
       "pixel_choice": "gp",
@@ -262,7 +262,7 @@
       "probe_limit": 0
     },
     "local_24": {
-      "label": "Watershed passivo, contraste 0,24",
+      "label": "Passive watershed, contrast 0.24",
       "kind": "slico",
       "groups": 64,
       "pixel_choice": "gp",
@@ -276,7 +276,7 @@
       "probe_limit": 0
     },
     "local_34": {
-      "label": "Watershed passivo, contraste 0,34",
+      "label": "Passive watershed, contrast 0.34",
       "kind": "slico",
       "groups": 64,
       "pixel_choice": "gp",
@@ -290,7 +290,7 @@
       "probe_limit": 0
     },
     "probe": {
-      "label": "Watershed com sondagem",
+      "label": "Watershed with probing",
       "kind": "slico",
       "groups": 64,
       "pixel_choice": "gp",

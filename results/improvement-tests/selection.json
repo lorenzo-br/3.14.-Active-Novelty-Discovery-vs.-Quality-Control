@@ -150,7 +150,7 @@
       "ci_high": 0.2333333333333333
     }
   },
-  "external": "40 casos pareados em `external/`",
+  "external": "40 paired cases in `external/`",
   "deployment": {
     "name": "published_gp_qc",
     "quality": "previous",

@@ -20,10 +20,10 @@ SCENARIO_LABELS = {
     "mixed": "Transient + persistent", "drift_holdout": "Unseen drift",
 }
 BUDGET_POLICIES = {
-    "gp_naive": "Sem controle de qualidade",
-    "gp_qc": "Controle sem remedição",
-    "gp_threshold_repeat": "Remedição por limiar",
-    "gp_selective": "Remedição seletiva",
+    "gp_naive": "No quality control",
+    "gp_qc": "Quality control without repeats",
+    "gp_threshold_repeat": "Threshold-based repeats",
+    "gp_selective": "Selective repeats",
 }
 
 
@@ -71,22 +71,22 @@ def _budget_curve(plt, output, averaged, budget, pivotal_call):
     if gain > 0:
         ax.annotate("", xy=(bracket_x, end), xytext=(bracket_x, start),
                     arrowprops={"arrowstyle": "<->", "color": "#47695a", "shrinkA": 0, "shrinkB": 0})
-    ax.text(bracket_x + budget * 0.02, (start + end) / 2, f"{gain:+.2f} p.p.".replace(".", ",", 1), va="center",
+    ax.text(bracket_x + budget * 0.02, (start + end) / 2, f"{gain:+.2f} pp", va="center",
             color="#086c53", weight="bold")
-    ax.annotate(f"{start:.2f}%".replace(".", ","), (pivotal_call, start), xytext=(-3, -14),
+    ax.annotate(f"{start:.2f}%", (pivotal_call, start), xytext=(-3, -14),
                 textcoords="offset points", ha="right", color="#086c53")
-    ax.annotate(f"{end:.2f}%".replace(".", ","), (budget, end), xytext=(0, 9),
+    ax.annotate(f"{end:.2f}%", (budget, end), xytext=(0, 9),
                 textcoords="offset points", ha="right", color="#086c53")
-    ax.set_title("Quanto se ganha medindo mais?", loc="left", weight="bold", pad=14)
-    ax.set_xlabel("Custo acumulado (chamadas de espectroscopia)")
-    ax.set_ylabel("Regiões candidatas encontradas (%)")
+    ax.set_title("How much does additional sampling discover?", loc="left", weight="bold", pad=14)
+    ax.set_xlabel("Cumulative cost (spectroscopy calls)")
+    ax.set_ylabel("Candidate regions discovered (%)")
     ax.set_xticks(key_calls)
     ax.set_xlim(0, budget * 1.23)
     ymax = max(float(np.max(values)) for values in averaged.values())
     ax.set_ylim(0, max(1.0, ymax * 1.22))
     ax.grid(axis="y", alpha=.22)
     ax.legend(loc="upper left", frameon=False)
-    _save(fig, output, "custo_descoberta")
+    _save(fig, output, "discovery_cost")
     plt.close(fig)
 
 
@@ -115,21 +115,21 @@ def _budget_bubbles(plt, output, stats, budget):
     main.set_xlim(-max(.6, .04 * max_artifacts), max(1.0, 1.1 * max_artifacts))
     zoom.set_xlim(max(0, min(zoom_x) - zoom_margin), max_filtered + zoom_margin)
     main.set_ylim(min(y_values) - y_margin, max(y_values) + y_margin)
-    main.set_ylabel("Regiões candidatas encontradas (%)")
-    main.set_title("Todas as políticas comparadas", loc="left")
-    zoom.set_title("Ampliação · políticas com controle", loc="left")
+    main.set_ylabel("Candidate regions discovered (%)")
+    main.set_title("All policies", loc="left")
+    zoom.set_title("Detail · policies with quality control", loc="left")
     for ax in (main, zoom):
-        ax.set_xlabel("Artefatos injetados aceitos por episódio")
+        ax.set_xlabel("Injected artifacts accepted per episode")
         ax.grid(alpha=.20)
-    fig.suptitle(f"Qual política escolher com {budget} chamadas?", x=.105, ha="left", weight="bold", fontsize=15)
+    fig.suptitle(f"Which policy performs best at {budget} calls?", x=.105, ha="left", weight="bold", fontsize=15)
     handles, labels = main.get_legend_handles_labels()
     fig.legend(handles, labels, ncols=2, frameon=False, loc="lower center", bbox_to_anchor=(.50, .065))
-    marker_note = "A área da bolha é proporcional ao número médio de remedições"
+    marker_note = "Bubble area is proportional to the mean number of repeat readings"
     if zeros:
-        marker_note += " · ◇ zero remedições"
+        marker_note += " · ◇ zero repeats"
     fig.text(.50, .033, marker_note, ha="center", color="#476072", fontsize=9)
     fig.subplots_adjust(left=.10, right=.985, bottom=.32, top=.80, wspace=.20)
-    _save(fig, output, "politicas_bolhas")
+    _save(fig, output, "policy_bubbles")
     plt.close(fig)
 
 
