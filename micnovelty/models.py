@@ -82,10 +82,12 @@ class Models:
     drift_features: bool = False
     qc_variant: str | None = None
     baseline_quality: "Models | None" = None
+    amplitude_free: bool = False
 
     def features(self, geometry, response):
         return observation_features(geometry, response, drift=self.drift_features, variant=self.qc_variant,
-                                    center=self.novelty.objective == "opening_center")
+                                    center=self.novelty.objective == "opening_center",
+                                    amplitude_free=self.amplitude_free)
 
     def quality_probability(self, features):
         count = quality_width(self.drift_features, self.qc_variant)
@@ -133,7 +135,8 @@ def _samples(scene, quota, *, purpose):
             yield part, int(row), int(col)
 
 
-def train_models(scenes, quick=False, objective="generic", *, drift=False, qc_variant=None, baseline_quality=None):
+def train_models(scenes, quick=False, objective="generic", *, drift=False, qc_variant=None, baseline_quality=None,
+                 amplitude_free=False):
     if qc_variant is not None and (drift or baseline_quality is None or baseline_quality.qc_variant is not None
                                    or baseline_quality.drift_features):
         raise ValueError("An isolated QC feature requires the published QC as its fallback")
@@ -147,7 +150,7 @@ def train_models(scenes, quick=False, objective="generic", *, drift=False, qc_va
 
     def features(scene, response):
         return observation_features(scene.geometry, response, drift=drift, variant=qc_variant,
-                                    center=objective == "opening_center")
+                                    center=objective == "opening_center", amplitude_free=amplitude_free)
 
     for scene in scenes:
         for part, row, col in _samples(scene, quota, purpose="development"):
@@ -207,8 +210,10 @@ def train_models(scenes, quick=False, objective="generic", *, drift=False, qc_va
     report.update({"selected": chosen, "development_presets": [s.name for s in scenes],
                    "pixels_per_partition": {name: len(x) // 2 for name, (x, _) in arrays.items()},
                    "spike_cutoff": cutoff, "training_families": families, "drift_features": drift})
+    if amplitude_free:
+        report["amplitude_free"] = True
     result = Models(quality, scaling, calibration, novelty, None, 0.0, cutoff, report, drift,
-                    qc_variant, baseline_quality)
+                    qc_variant, baseline_quality, amplitude_free)
     initial, retry, clean_retry = zip(*pair_cache)
     first_q, first_n = result.predict_many(np.stack(initial))
     next_q, next_n = result.predict_many(np.stack(retry))

@@ -172,7 +172,8 @@ def main():
     copyfile(ROOT / "results/coverage-cost/coverage_tradeoff.png", figures / "06_coverage_tradeoff.png")
 
     linked_files = (
-        "submission/pitch/README.md", "submission/presentation.mp4", "micnovelty/benchmark.py",
+        "submission/pitch/README.md", "micnovelty/benchmark.py", "results/refinement/results.md",
+        "results/full-raster/results.md",
         "micnovelty/coverage_cost_report.py", "novelty_vs_quality_control.ipynb",
         "results/full-revision/results.md", "results/full-revision/episodes.csv",
         "results/full-revision/demo_cases.csv", "results/coverage-cost/results.md",

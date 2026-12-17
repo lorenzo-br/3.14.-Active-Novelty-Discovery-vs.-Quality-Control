@@ -1,8 +1,8 @@
-# Pitch rehearsal script
+# Presentation script
 
-**Microscopy Hackathon 3 · Challenge 3.14**
+**EmergeCheck · Microscopy Hackathon 3 · Challenge 3.14**
 
-This seven-slide rehearsal runs for about **2 min 55 s**. The version for submission is **1 min 58 s**. Read the narration aloud and use the slide notes to rehearse the transitions. [Final submission video](../presentation.mp4)
+Seven slides, about **2 min 55 s** at a steady pace. Read the narration aloud and use the slide notes for the transitions. Keep the recording under three minutes.
 
 ## Framing
 
@@ -10,76 +10,72 @@ This seven-slide rehearsal runs for about **2 min 55 s**. The version for submis
 - Position the figures across the left three-quarters and place the title above them. On the results slide, keep the bars, units, and all four values visible.
 - Advance at the end of each narration block. On slide 5, keep the left chart in view until you say “With the same two hundred measurements.” Keep the last slide on screen until the narration ends.
 
-## Slide 1 · When is an unusual curve worth investigating? · 0:00–0:21
+## Slide 1 · Novelty or measurement fault? · 0:00–0:21
 
 [Two curves from the same episode](figures/01_two_curves.png)
 
 Start with the figure and place the challenge title above it in smaller text. The green curve on the left is a novelty candidate. The orange curve on the right shows simulated clipping. The dashed line is the signal recorded at that pixel. Keep both panel labels visible.
 
-> An autonomous microscope has just measured an unusual curve. On the left is a candidate for novelty. On the right is a simulated clipping fault. Both stand out. We need to decide where to measure next.
+> An autonomous microscope has just measured two unusual curves. On the left is a candidate for novelty. On the right is a simulated clipping fault. Chasing the fault wastes measurements. Discarding the candidate misses a discovery. EmergeCheck decides which is which, and where to measure next.
 
-## Slide 2 · Each call measures one position · 0:21–0:44
+## Slide 2 · Each call measures one position · 0:21–0:37
 
 [Topography and positions through calls 12 and 50](figures/02_sampled_positions.png)
 
-Display the maps side by side. Point to the yellow rings at the 12 initial positions, then to the green points added through call 50. Show the budget of **200 calls per episode**. The second map illustrates how acquisition progresses. The final result appears on slide 5.
+Display the maps side by side. Point to the yellow rings at the 12 initial positions, then to the green points added through call 50. Show the budget of **200 calls per episode**.
 
-> We start with a surface map. The tip measures the voltage response at twelve points spread across the field. From there, each curve helps guide the next measurement. We compare policies using the same experimental budget of two hundred measurements per episode.
+> We start with a surface map. The tip measures the voltage response at twelve points. From there, each curve guides the next measurement. Every policy gets the same budget of two hundred measurements per episode.
 
-## Slide 3 · From a reading to the next point · 0:44–1:18
+## Slide 3 · From a reading to the next point · 0:37–1:08
 
 [Decision diagram for the selected policy](figures/03_decision_flow.png)
 
-Follow the diagram from left to right. Point to the lower branch when discussing artifacts and inconclusive readings. Then show how curves that pass QC are scored for rarity and update the GP. Emphasize the **Next point** box when discussing predicted rarity and uncertainty. The caption names the Matérn 5/2 kernel.
+Follow the diagram from left to right. Point to the lower branch when discussing artifacts and inconclusive readings. Then show how curves that pass QC are scored for rarity and update the GP. Emphasize the **Next point** box when discussing predicted rarity and uncertainty.
 
-> First we look for signs of failure, such as spikes and clipping. Artifacts and inconclusive readings stay out of the model. When a curve passes, its hysteresis opening helps identify novelty candidates. Accepted curves update a Gaussian process, which uses topography, predicted rarity, and uncertainty to choose where to measure. Some calls are reserved for less explored areas.
+> First we look for breaks in the measurement itself: a response that saturates, jumps between bias steps, or fails to repeat across cycles. Artifacts and inconclusive readings stay out of the model. A curve that passes is scored by its hysteresis opening, and a large opening makes it a novelty candidate. Accepted curves update a Gaussian process, which uses topography, predicted rarity, and uncertainty to choose the next point.
 
-## Slide 4 · How we assess discovery · 1:18–1:40
+## Slide 4 · How we assess discovery · 1:08–1:25
 
 [One train–test fold of the PTO maps](figures/04_validation_fold.png)
 
-Show the two training maps on the left and the held-out map on the right. Point to the green border when saying “the third.” The example shows one fold. The maps rotate roles in the remaining folds. The evaluator uses the reference regions after the agent has made its decisions.
+Show the two training maps on the left and the held-out map on the right. Point to the green border when saying “the third.” The evaluator uses the reference regions after the agent has made its decisions.
 
-> We use three lead titanate maps from the simulator. We train on two and test on the third, rotating the held-out map. We inject known faults to measure how many pass the filter. The evaluator counts each reference region on its first correct nomination.
+> We use three lead titanate maps from the simulator. We train on two and test on the third, rotating the held-out map. We inject known faults, and the evaluator counts each reference region on its first correct nomination.
 
-## Slide 5 · About 96% fewer accepted artifacts · 1:40–2:13
+## Slide 5 · About 96% fewer accepted artifacts · 1:25–1:58
 
 [Comparison after 200 calls](figures/05_results.png)
 
-Start with the left chart. **17.10** and **0.73** are the mean numbers of accepted injected artifacts **per episode**. At “With the same two hundred measurements,” move to the right chart. **41.2%** and **39.3%** are the fractions of reference regions found. Gray represents the GP without QC. Green represents the selected policy.
+Start with the left chart. **17.10** and **0.73** are the mean numbers of accepted injected artifacts **per episode**. At “With the same two hundred measurements,” move to the right chart. **41.2%** and **39.3%** are the fractions of reference regions found. Gray represents the GP without QC. Green represents EmergeCheck.
 
-> Under mixed faults, the mean number of accepted artifacts fell from seventeen point one to zero point seven three per episode, a reduction of about ninety-six percent. With the same two hundred measurements, the agent found thirty-nine point three percent of the reference regions, compared with forty-one point two percent without the filter.
+> Under mixed faults, accepted artifacts fell from seventeen point one to zero point seven three per episode, about ninety-six percent. Artifacts flagged as novelty fell from about five per episode to zero point two. With the same two hundred measurements, the agent found thirty-nine point three percent of the reference regions, against forty-one point two percent without the filter. On new seeds that gap was six points, so the filter does cost some discovery.
 
-## Slide 6 · What does near-complete discovery cost? · 2:13–2:40
+## Slide 6 · What does near-complete discovery cost? · 1:58–2:20
 
 [Discovery at 50, 100, and 200 calls and in extended replay](figures/06_coverage_tradeoff.png)
 
-Show the left panel first. The means at **50**, **100**, and **200** calls were **17.7%**, **27.2%**, and **39.3%**. Then point to the final step on the right. It reached **99.48% at call 6,139**, or **30.7 times** the 200-call budget. This replay uses the same 60 mixed-fault episodes and GP + QC policy as the previous slide.
+Show the left panel first, then point to the final step on the right at **call 6,139**. The raster numbers are spoken and come from the full-raster report.
 
-> At fifty calls we found about eighteen percent of regions on average. At a hundred we found twenty-seven percent. The final mean reached ninety-nine point four eight percent. The last gain came after more than six thousand calls, over thirty times the two-hundred-call budget.
+> How much does complete coverage cost? Extended to its limit, the agent reached ninety-nine point five percent of the regions by call six thousand one hundred thirty-nine. A full raster with the same filter needed nine thousand eight hundred sixty-seven calls and accepted thirty-four artifacts per episode.
 
-## Slide 7 · A reproducible policy · 2:40–2:55
+## Slide 7 · Limits and reproducibility · 2:20–2:55
 
 [One 200-call simulator trajectory](figures/07_replay_trajectory.png)
 
-Show the measured points and the rings marking the first correct nomination of each region. This is one trajectory. The preceding slide shows means across the benchmark episodes. Put the code link in the video description or in a readable part of the slide. [Project repository](https://github.com/lorenzo-br/3.14.-Active-Novelty-Discovery-vs.-Quality-Control)
+Show the measured points and the rings marking the first correct nomination of each region. This is one trajectory. Put the code link in the video description or in a readable part of the slide. [Project repository](https://github.com/lorenzo-br/3.14.-Active-Novelty-Discovery-vs.-Quality-Control)
 
-> The notebook reproduces the agent’s simulator decisions. The code and the call logs are available in the project. The next step is to investigate the candidates on new specimens.
+> The method has limits. Discovery ranged from about two thirds of the regions on one map to one in eight on another, and the filter misses slow drift. On one map it set aside a third of the readings. We traced part of that to a single amplitude feature and report the test in the repository. The notebook reproduces the agent’s decisions, and the code and call logs are public. The next step is to test the candidates on new specimens.
 
 ## Before recording
 
-- Rehearse the transitions and time the narration from the first word to the last. Allow for the opening and the pause between the two results charts.
+- Time the narration from the first word to the last. The seven blocks hold about 390 words.
 - Describe 200 calls per episode as the benchmark measurement budget. [Benchmark configuration](../../micnovelty/benchmark.py)
-- Under mixed faults, the mean number of accepted artifacts fell by **95.7%** over 60 episodes per policy. Final discovery fell by **1.9 percentage points**, from 41.2% to 39.3%. [Benchmark table](../../results/full-revision/results.md) · [Per-episode results](../../results/full-revision/episodes.csv)
-- In the extended replay, **58 of 60 episodes reached 100%**. The other two had a region without an eligible reading under the one-reading-per-pixel rule. The last increase in the average was at call 6,139. Each run stops at complete discovery or its maximum demonstrable coverage, evaluated retrospectively using the reference regions. [Coverage report](../../results/coverage-cost/results.md) · [Per-episode coverage cost](../../results/coverage-cost/episodes.csv)
+- Slide 5, benchmark seeds, 60 paired mixed-fault episodes per policy. Accepted artifacts fell by **95.7%**, from 17.10 to 0.73. Injected readings nominated as novelty fell from **5.17 to 0.22** per episode. Final discovery fell by **1.9 percentage points**, with a paired 95% interval from −7.7 to +3.8. [Benchmark table](../../results/full-revision/results.md) · [Per-episode results](../../results/full-revision/episodes.csv)
+- Slide 5, “on new seeds.” In 60 new episodes the gated policy found **6.2 points** fewer regions than the ungated control, with a paired 95% interval from 0.6 to 11.6. [Refinement study](../../results/refinement/results.md)
+- Slide 6. In the extended replay, **58 of 60 episodes reached 100%** and mean discovery reached **99.48% at call 6,139**. The full raster reached the same mean coverage at **call 9,867** and accepted **33.82** injected artifacts per episode. Both stopping points are measured retrospectively with the reference regions. [Coverage report](../../results/coverage-cost/results.md) · [Full raster](../../results/full-raster/results.md)
+- Slide 7. Under mixed faults the agent found **67.5%**, **37.9%** and **12.5%** of the regions on the 1.3, 1.7 and 3 µm maps. On the 1.7 µm map, **66 of 200** calls were inconclusive. The selected gate accepts most drifted readings. Removing the absolute-amplitude descriptor raised retention of fault-free readings on that map from 55% to 83% and admitted 0.42 more artifacts per episode, above the 0.25 margin, so the published gate stays the default. [Refinement study](../../results/refinement/results.md)
 - The reported discoveries refer to simulator reference regions. Physical confirmation requires independent measurements. The opening slide shows calls 81 and 68 in one audited episode. [Example calls](../../results/full-revision/demo_cases.csv) · [Executed notebook](../../novelty_vs_quality_control.ipynb)
 
-## Regenerate the coverage figure
+## Regenerate the figures
 
-The [coverage plot code](../../micnovelty/coverage_cost_report.py) reads the [mean curve](../../results/coverage-cost/mean_curve.csv) and [manifest](../../results/coverage-cost/manifest.json). From the project root, activate the pinned environment and render the picture from the archived replay.
-
-```text
-python -m micnovelty coverage-cost --report-only
-```
-
-Copy [the regenerated figure](../../results/coverage-cost/coverage_tradeoff.png) to [the figure used on slide 6](figures/06_coverage_tradeoff.png). The standalone rehearsal archive is `rehearsal_kit.zip`.
+From the project root, with the pinned environment active, `python -m scripts.build_rehearsal` rebuilds the seven figures and `rehearsal_kit.zip` from the archived results. The [coverage plot code](../../micnovelty/coverage_cost_report.py) reads the [mean curve](../../results/coverage-cost/mean_curve.csv) and [manifest](../../results/coverage-cost/manifest.json).

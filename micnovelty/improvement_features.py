@@ -64,8 +64,11 @@ def switching_center(bias, forward, reverse):
     return float(abs(np.median(normalized[good]))) if np.mean(good) >= .75 else np.nan
 
 
-def observation_features(geometry, response, *, drift=False, variant=None, center=False):
+def observation_features(geometry, response, *, drift=False, variant=None, center=False, amplitude_free=False):
     base = geometry.features(response, drift=drift)
+    if base is not None and amplitude_free:
+        # log_span is the only quality descriptor that carries absolute signal scale.
+        base[0] = 0.0
     if base is None or (variant is None and not center):
         return base
     y = np.asarray(response, dtype=float)

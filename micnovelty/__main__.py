@@ -44,7 +44,19 @@ def main():
     improvements.add_argument("--workers", type=int, default=4)
     improvements.add_argument("--output", help="Defaults to results/improvement-tests[-quick]")
     improvements.add_argument("--pzt", help="Path to the verified public PZT Data.mat")
+    refinement = sub.add_parser("refinement", help="Confirm amplitude-free QC and spent rejections on new seeds")
+    refinement.add_argument("--profile", choices=["quick", "full"], default="full")
+    refinement.add_argument("--workers", type=int, default=4)
+    refinement.add_argument("--output", help="Defaults to results/refinement[-quick]")
+    refinement.add_argument("--pzt", help="Path to the verified public PZT Data.mat")
     args = parser.parse_args()
+    if args.command == "refinement":
+        from .refinement_study import run_refinement_study
+
+        out = args.output or ("results/refinement" if args.profile == "full" else "results/refinement-quick")
+        result = run_refinement_study(out, args.profile, args.workers, args.pzt)
+        print(f"Refinement study saved to {out}; promoted: {result['promoted'] or 'none'}")
+        return
     if args.command == "improvement-tests":
         from .improvement_study import run_improvement_study
 

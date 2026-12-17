@@ -308,7 +308,7 @@ def qc_gates(metrics, variants):
     return rows
 
 
-def paired_metrics(episodes, pairs):
+def paired_metrics(episodes, pairs, metrics=METRICS):
     """Resample paired seeds, sharing each draw across maps for the pooled estimate."""
     index = {(r["scenario"], r["preset"], r["seed"], r["policy"]): r for r in episodes}
     rows = []
@@ -319,7 +319,7 @@ def paired_metrics(episodes, pairs):
             for method, baseline in pairs:
                 left = [index[scenario, p, s, method] for p, s in scope_keys]
                 right = [index[scenario, p, s, baseline] for p, s in scope_keys]
-                for metric in METRICS:
+                for metric in metrics:
                     by_seed = defaultdict(list)
                     for (_, seed), a, b in zip(scope_keys, left, right, strict=True):
                         if a[metric] is not None and b[metric] is not None:

@@ -134,7 +134,7 @@ def _decision(policy, q, novelty, features, roughness_limit):
 def run_policy(scope, models, policy, seed, *, budget=200, max_repeats=20,
                use_image2=False, scorer=None, group_plan=None, kernel=_matern,
                gp_factory=GaussianProcess, stop_after=None, diversity=False,
-               quality_weighted=False, measure_processing=False):
+               quality_weighted=False, measure_processing=False, spend_rejected=False):
     """Return decisions in call order. scope exposes acquisitions, never labels."""
     if policy not in (*POLICIES, *REVISION_POLICIES) or budget < 1 or max_repeats < 0:
         raise ValueError("Invalid policy or measurement budget")
@@ -227,6 +227,10 @@ def run_policy(scope, models, policy, seed, *, budget=200, max_repeats=20,
         update = decision in {"novelty", "valid"}
         if update and policy not in {"random", "maximin"}:
             gp.update(covariates[point], rarity)
+        elif spend_rejected and decision == "artifact" and policy not in {"random", "maximin"}:
+            # Opt-in refinement. A rejected reading carries no rarity evidence, so it enters at
+            # the prior mean: the site's exploration bonus is spent and the estimate stays neutral.
+            gp.update(covariates[point], gp.mean)
         if quality_gp is not None:
             quality_classes.add(update)
             quality_gp.update(covariates[point], float(update))

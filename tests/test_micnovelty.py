@@ -128,6 +128,38 @@ class PolicyTests(unittest.TestCase):
         var = gp.variance - np.sum(cross * np.linalg.solve(kernel, cross), axis=0)
         np.testing.assert_allclose(gp.ucb(positions[3:]), mean + 1.5 * np.sqrt(var))
 
+    def test_spent_rejections_stay_out_of_the_accepted_set_and_default_is_unchanged(self):
+        def scorer(voltage, response, key):
+            row, col, _ = key
+            return (.95 if (row + col) % 3 == 0 else .05), .5 + .04 * col, np.zeros(13)
+
+        default = run_policy(self.scope, self.models, "gp_qc", 314, budget=40, max_repeats=0, scorer=scorer)
+        explicit = run_policy(self.scope, self.models, "gp_qc", 314, budget=40, max_repeats=0, scorer=scorer,
+                              spend_rejected=False)
+        spent = run_policy(self.scope, self.models, "gp_qc", 314, budget=40, max_repeats=0, scorer=scorer,
+                           spend_rejected=True)
+        self.assertEqual(default, explicit)
+        self.assertNotEqual([(r["row"], r["col"]) for r in default], [(r["row"], r["col"]) for r in spent])
+        for row in spent:
+            rejected = (row["row"] + row["col"]) % 3 == 0
+            self.assertEqual(row["decision"] == "artifact", rejected)
+            self.assertEqual(row["accepted"], not rejected)
+        self.assertEqual(len({(r["row"], r["col"]) for r in spent}), 40)
+
+    def test_amplitude_free_quality_features_ignore_signal_scale(self):
+        from micnovelty.improvement_features import observation_features
+
+        scene = load_scene(PRESETS[0])
+        y = scene.cube[5, 5]
+        base = observation_features(scene.geometry, y)
+        free = observation_features(scene.geometry, y, amplitude_free=True)
+        scaled = observation_features(scene.geometry, 40. * y, amplitude_free=True)
+        self.assertNotEqual(base[0], 0.)
+        self.assertEqual(free[0], 0.)
+        np.testing.assert_array_equal(base[1:], free[1:])
+        np.testing.assert_allclose(scaled, free, rtol=1e-9, atol=1e-12)
+        self.assertGreater(abs(observation_features(scene.geometry, 40. * y)[0] - base[0]), 3.)
+
     def test_a_corrupted_reading_never_clears_a_region(self):
         case = Case(PRESETS[0], "mixed", 314, 2, 1)
         records = [{"row": 0, "col": 0, "attempt": i, "decision": "novelty", "accepted": True}

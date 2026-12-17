@@ -102,6 +102,19 @@ python -m micnovelty improvement-tests --workers 8 --output results/reproduced/i
 
 The study verifies the recordings, masks, and decisions of the published baseline. Selection uses archived benchmark seeds. Confirmation uses another 20 seeds on the same recordings with the candidate fixed in advance. The published evidence supports keeping the submission policy. Use an empty output directory when repeating the study. The optional PZT evaluation runs when the official file is cached or supplied through `--pzt`. It uses PTO for calibration. Recorded processing times measure agent computation during replay. [Published results](../results/improvement-tests/results.md)
 
+## Refinement study
+
+```text
+python -m micnovelty refinement --profile quick --workers 4 --output results/reproduced/refinement-quick
+python -m micnovelty refinement --workers 8 --output results/reproduced/refinement
+```
+
+Two observations in the archived logs motivated this test. On the 1.7 µm map the published gate left about a third of the calls inconclusive. Under mixed faults it also spent more calls on injected faults than the ungated control, because a rejected reading leaves the GP's exploration bonus in place around a persistent fault. The study adds two switches that are off by default. `amplitude_free` removes `log_span`, the only quality descriptor that carries absolute signal scale. `spend_rejected` enters a rejected reading into the GP at the prior mean, which uses up the exploration bonus at that site.
+
+The protocol is written before any episode runs. It records that the candidates were first tried in memory on the benchmark seeds and on scratch seeds 27001–27020. Confirmation uses seeds 52001–52020 on the same recordings, five scenarios, and five arms that share each seed. The two unchanged arms must reproduce the archived mixed-fault episodes exactly before the new seeds run. The promotion margins are those of the controlled improvement tests.
+
+No candidate met every margin. Amplitude-free QC raised retention of fault-free readings on the 1.7 µm panel from 54.7% to 83.2% and mean discovery AUC in all five scenarios, by 0.010 to 0.027. The paired interval excluded zero under replay. It accepted 0.42 more injected readings per episode under mixed faults, above the 0.25 margin. Spending rejections cut calls on injected faults from 26.1 to 14.1 per episode under mixed faults and lowered AUC by 0.039 under transient faults. The same seeds also give a second estimate of the gate's discovery cost under mixed faults: 6.2 points fewer regions than the ungated control, with a paired 95% interval from 0.6 to 11.6. [Refinement results](../results/refinement/results.md) · [Protocol](../results/refinement/protocol.json) · [Verdict](../results/refinement/verdict.json)
+
 ## References
 
 - [MExpSimu and its recorded datasets](https://pypi.org/project/mexpsimu/).

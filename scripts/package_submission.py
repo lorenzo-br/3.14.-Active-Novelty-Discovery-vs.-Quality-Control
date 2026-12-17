@@ -12,9 +12,9 @@ MAIN_RESULTS = (
     "full", "full-revision", "full-opening", "coverage-cost",
     "quick-revision", "quick-superpixels", "full-superpixels", "coverage-superpixels",
     "checks-superpixels", "quick-adaptive", "full-adaptive", "recheck-adaptive",
-    "quick-kernels", "full-kernels", "recheck-kernels", "improvement-tests",
+    "quick-kernels", "full-kernels", "recheck-kernels", "improvement-tests", "refinement", "full-raster",
 )
-FULL_CALL_LOGS = {"full", "full-revision", "full-opening", "external"}
+FULL_CALL_LOGS = {"full", "full-revision", "full-opening", "external", "full-raster"}
 RESULT_SUFFIXES = {".csv", ".gz", ".json", ".md", ".npz", ".png"}
 COMMON_FILES = (
     ".gitignore", "requirements-lock.txt", "requirements.txt",
@@ -24,9 +24,9 @@ COMMON_FILES = (
 MAIN_FILES = (
     "README.md", "novelty_vs_quality_control.ipynb", "gp_kernel_comparison.ipynb",
     "docs/experiments.md", "scripts/build_submission.py", "scripts/build_video.ps1",
-    "scripts/package_submission.py", "scripts/revision_submission.py",
-    "submission/README.md", "submission/captions_en.srt", "submission/pitch_transcript.md",
-    "submission/presentation.mp4", "submission/research_summary.pdf",
+    "scripts/package_submission.py", "scripts/revision_submission.py", "scripts/raster_coverage.py",
+    "submission/README.md", "submission/EmergeCheck_Project_Summary.pdf",
+    "submission/EmergeCheck_Project_Summary.docx", "submission/pitch/README.md",
 )
 EXTERNAL_README = """# External PZT validation · Challenge 3.14
 
