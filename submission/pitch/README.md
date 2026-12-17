@@ -20,11 +20,11 @@ Start with the figure and place the challenge title above it in smaller text. Th
 
 ## Slide 2 · Each call measures one position · 0:21–0:37
 
-[Topography and positions through calls 12 and 50](figures/02_sampled_positions.png)
+[Image channel and positions through calls 12 and 50](figures/02_sampled_positions.png)
 
 Display the maps side by side. Point to the yellow rings at the 12 initial positions, then to the green points added through call 50. Show the budget of **200 calls per episode**.
 
-> We start with a surface map. The tip measures the voltage response at twelve points. From there, each curve guides the next measurement. Every policy gets the same budget of two hundred measurements per episode.
+> We start with the simulator’s image map. The tip measures the voltage response at twelve points. From there, each curve guides the next measurement. Every policy gets the same budget of two hundred measurements per episode.
 
 ## Slide 3 · From a reading to the next point · 0:37–1:08
 
@@ -32,7 +32,7 @@ Display the maps side by side. Point to the yellow rings at the 12 initial posit
 
 Follow the diagram from left to right. Point to the lower branch when discussing artifacts and inconclusive readings. Then show how curves that pass QC are scored for rarity and update the GP. Emphasize the **Next point** box when discussing predicted rarity and uncertainty.
 
-> First we look for breaks in the measurement itself: a response that saturates, jumps between bias steps, or fails to repeat across cycles. Artifacts and inconclusive readings stay out of the model. A curve that passes is scored by its hysteresis opening, and a large opening makes it a novelty candidate. Accepted curves update a Gaussian process, which uses topography, predicted rarity, and uncertainty to choose the next point.
+> First we look for breaks in the measurement itself: a response that saturates, jumps between bias steps, or fails to repeat across cycles. Artifacts and inconclusive readings stay out of the model. A curve that passes is scored by its hysteresis opening, and a large opening makes it a novelty candidate. Accepted curves update a Gaussian process, which uses the image map, predicted rarity, and uncertainty to choose the next point.
 
 ## Slide 4 · How we assess discovery · 1:08–1:25
 
@@ -70,6 +70,7 @@ Show the measured points and the rings marking the first correct nomination of e
 
 - Time the narration from the first word to the last. The seven blocks hold about 390 words.
 - Describe 200 calls per episode as the benchmark measurement budget. [Benchmark configuration](../../micnovelty/benchmark.py)
+- Slides 2 and 3. Say “image map” instead of “topography” or “surface map”. The simulator documents the `image` channel as topography, but its values track the mean response amplitude of the full recording, so it may carry information from pixels that were not measured. This is an inference from the data. [Evidence](../../data/README.md)
 - Slide 5, benchmark seeds, 60 paired mixed-fault episodes per policy. Accepted artifacts fell by **95.7%**, from 17.10 to 0.73. Injected readings nominated as novelty fell from **5.17 to 0.22** per episode. Final discovery fell by **1.9 percentage points**, with a paired 95% interval from −7.7 to +3.8. [Benchmark table](../../results/full-revision/results.md) · [Per-episode results](../../results/full-revision/episodes.csv)
 - Slide 5, “on new seeds.” In 60 new episodes the gated policy found **6.2 points** fewer regions than the ungated control, with a paired 95% interval from 0.6 to 11.6. [Refinement study](../../results/refinement/results.md)
 - Slide 6. In the extended replay, **58 of 60 episodes reached 100%** and mean discovery reached **99.48% at call 6,139**. The full raster reached the same mean coverage at **call 9,867** and accepted **33.82** injected artifacts per episode. Both stopping points are measured retrospectively with the reference regions. [Coverage report](../../results/coverage-cost/results.md) · [Full raster](../../results/full-raster/results.md)

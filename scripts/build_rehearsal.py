@@ -68,7 +68,7 @@ def _trajectory(plt, scene, selection, manifest, output):
     rows = [r for r in read_csv(RESULTS / "calls.csv.gz") if
             (r["preset"], r["scenario"], r["policy"], r["seed"]) == (scene.name, "mixed", policy, str(seed))]
     assert len(rows) == manifest["budget"]
-    fig = _figure(plt, "Recorded topography and acquired positions for one GP + QC episode.")
+    fig = _figure(plt, "Simulator image channel and acquired positions for one GP + QC episode.")
     for index, count in enumerate((12, 50)):
         ax = fig.add_axes([.09 + index * .46, .19, .36, .65])
         _map(ax, scene.topography)
@@ -99,7 +99,7 @@ def _decision_flow(plt, output):
     cards = [
         (.00, .53, .275, .38, "#edf2f6", "Quality", "Does the curve show\nsigns of a fault?"),
         (.36, .53, .275, .38, "#d5f2ec", "Rarity", "Unusual opening flags\na novelty candidate."),
-        (.72, .53, .275, .38, "#edf2f6", "Next point", "The GP combines topography\nwith accepted readings."),
+        (.72, .53, .275, .38, "#edf2f6", "Next point", "The GP uses the image map\nand accepted readings."),
         (.00, .00, .40, .32, "#fcf0e9", "Artifact or inconclusive", "The reading stays out of the GP."),
     ]
     for x, y, w, h, color, title, body in cards:
@@ -172,7 +172,7 @@ def main():
     copyfile(ROOT / "results/coverage-cost/coverage_tradeoff.png", figures / "06_coverage_tradeoff.png")
 
     linked_files = (
-        "submission/pitch/README.md", "micnovelty/benchmark.py", "results/refinement/results.md",
+        "submission/pitch/README.md", "data/README.md", "micnovelty/benchmark.py", "results/refinement/results.md",
         "results/full-raster/results.md",
         "micnovelty/coverage_cost_report.py", "novelty_vs_quality_control.ipynb",
         "results/full-revision/results.md", "results/full-revision/episodes.csv",

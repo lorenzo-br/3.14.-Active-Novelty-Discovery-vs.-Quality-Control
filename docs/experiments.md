@@ -115,6 +115,27 @@ The protocol is written before any episode runs. It records that the candidates 
 
 No candidate met every margin. Amplitude-free QC raised retention of fault-free readings on the 1.7 µm panel from 54.7% to 83.2% and mean discovery AUC in all five scenarios, by 0.010 to 0.027. The paired interval excluded zero under replay. It accepted 0.42 more injected readings per episode under mixed faults, above the 0.25 margin. Spending rejections cut calls on injected faults from 26.1 to 14.1 per episode under mixed faults and lowered AUC by 0.039 under transient faults. The same seeds also give a second estimate of the gate's discovery cost under mixed faults: 6.2 points fewer regions than the ungated control, with a paired 95% interval from 0.6 to 11.6. [Refinement results](../results/refinement/results.md) · [Protocol](../results/refinement/protocol.json) · [Verdict](../results/refinement/verdict.json)
 
+## Alert-cost study
+
+```text
+python -m micnovelty alert-cost --output results/reproduced/alert-cost
+```
+
+Discovery metrics never fall when the agent nominates more readings, so they cannot reward the novelty score. This study re-scores 2,700 archived episodes without new acquisition. It sweeps the nomination threshold, ranks the K rarest accepted readings against K random ones, and charges a cost per nomination. Only arms whose path does not depend on the nomination are included, and each one reproduces its archived episodes at the published threshold.
+
+Under mixed faults, nominating every accepted reading finds 39.8% of the regions and the published threshold finds 39.3%. The ranking does carry information: 33.7% of the five rarest readings fall in a reference region without an injected fault, against 8.8% of random accepted readings. A fixed threshold does not keep its meaning across maps. The analysis is post hoc, and rarity and the reference regions both derive from loop opening. [Alert-cost results](../results/alert-cost/results.md) · [Protocol](../results/alert-cost/protocol.json)
+
+## Unseen-fault study
+
+```text
+python -m micnovelty unseen-faults --profile quick --workers 4 --output results/reproduced/unseen-faults-quick
+python -m micnovelty unseen-faults --workers 8 --output results/reproduced/unseen-faults
+```
+
+The quality gate is trained and tested on faults from the same generator. This study refits it without one fault family at a time and measures what it then accepts, offline and in closed loop on seeds 61001–61020. It also adds faults that arrive in bursts of successive calls.
+
+Pooled over the maps, acceptance rises from 24.0% to 90.9% for spikes, from 10.9% to 55.7% for low signal-to-noise and from 0.0% to 81.9% for clipping when the family is left out of training. Contact loss stays at 0%. In closed loop the gate blind to clipping accepts 16.5 injected readings per episode, against none for the published gate. No loss of discovery was detected. The reported reduction in accepted artifacts therefore applies to fault types represented in training. The burst comparison is inconclusive. [Unseen-fault results](../results/unseen-faults/results.md) · [Protocol](../results/unseen-faults/protocol.json)
+
 ## References
 
 - [MExpSimu and its recorded datasets](https://pypi.org/project/mexpsimu/).

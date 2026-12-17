@@ -68,10 +68,11 @@ def _load(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _recorded_seeds():
+def _recorded_seeds(own):
+    """Every seed list in a saved study, except the caller's own so that it can be rerun elsewhere."""
     known = set()
     for path in (*Path("results").glob("*/manifest.json"), *Path("results").glob("*/protocol.json")):
-        if path.parent.name.startswith("refinement"):
+        if path.parent.name.startswith(own):
             continue
         for key, value in _load(path).items():
             if "seed" in key and isinstance(value, list):
@@ -323,7 +324,7 @@ def run_refinement_study(output, profile="full", workers=4, pzt=None):
     scenes = {name: load_scene(name) for name in PRESETS}
     if {name: scene.dataset_sha256 for name, scene in scenes.items()} != revision["preset_hashes"]:
         raise ValueError("The simulator recordings differ from the archived benchmark")
-    if set(CONFIRMATION_SEEDS) & _recorded_seeds():
+    if set(CONFIRMATION_SEEDS) & _recorded_seeds("refinement"):
         raise ValueError("Confirmation seeds overlap a recorded study")
     full = profile == "full"
     budget = revision["budget"] if full else 40

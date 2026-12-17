@@ -12,6 +12,8 @@ Installing the pinned `mexpsimu==0.1.1` dependency supplies the three recordings
 
 The policy reads the topography channel (`image`) and requests spectra at chosen pixels. The complete spectra cube and derived region masks are used by the evaluator. An explicitly marked ablation exposes `image2`, the mean spectral response per pixel. The manifest records the SHA-256 of each preset file under `preset_hashes`. [Simulator manifest](../results/full-revision/manifest.json)
 
+**The `image` channel is probably not topography.** MExpSimu documents it as topography, and this project uses that name. The recordings suggest that it is the mean response amplitude of the same spectra. In all 24,225 pixels of the three maps, `image` is at least as large as the mean of `|spectra|`, and the two have a rank correlation of 1.000 on each map. This is what an amplitude average gives when `spectra` stores amplitude times the cosine of the phase. The origin of the channel is inferred from the data and has not been confirmed by its authors. If the inference holds, the channel carries information from pixels that the policy has not measured, and position is the only covariate free of it. Read every mention of topography in the code, reports and superpixel studies with this in mind.
+
 Injected faults supply the artifact labels. Opening and switching-center masks derived from the recordings supply the reference regions. A recording without injection may still contain pre-existing artifacts. Replay normally returns the same spectrum at a given pixel, and repeat experiments model variability explicitly.
 
 ## Optional transfer data · PZT from Agar et al.
